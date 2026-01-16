@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<title>Vjeverica-Comeback</title>
+<style>
+body { margin: 0; background: #0a0a0a; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: 'Arial Black', sans-serif; }
+canvas { border: 5px solid #2e1a1a; box-shadow: 0 0 100px rgba(0,0,0,1); background: #3d2b1f; cursor: none; }
+#ui { position: absolute; top: 30px; color: #ffeb3b; font-size: 35px; text-shadow: 3px 3px 0px #000, 0 0 15px rgba(255, 235, 59, 0.5); z-index: 10; pointer-events: none; }
+#restartBtn { position: absolute; top: 100px; left: 50%; transform: translateX(-50%); font-size: 22px; padding: 10px 30px; background: #ffeb3b; color: #2e1a1a; border: none; border-radius: 10px; box-shadow: 0 0 10px #000; display: none; z-index: 20; cursor: pointer; }
+#shopBtn { position: absolute; top: 30px; right: 40px; font-size: 22px; padding: 10px 25px; background: #ffeb3b; color: #2e1a1a; border: none; border-radius: 10px; box-shadow: 0 0 10px #000; z-index: 30; cursor: pointer; }
+#menu { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 100; display: flex; flex-direction: column; align-items: center; background: rgba(46, 26, 26, 0.95); padding: 30px; border-radius: 20px; border: 3px solid #ffeb3b; width: 400px; }
+.menu-btn { margin: 5px; font-size: 24px; padding: 12px 30px; border-radius: 12px; border: none; background: #ffeb3b; color: #2e1a1a; font-family: 'Arial Black', sans-serif; box-shadow: 0 0 10px #000; cursor: pointer; }
+.menu-title { color: #ffeb3b; font-size: 36px; margin-bottom: 20px; text-shadow: 3px 3px 0px #000;}
+.name-input { margin: 10px 0; padding: 10px; font-size: 18px; border-radius: 8px; border: 2px solid #ffeb3b; background: #3d2b1f; color: #fff; font-family: 'Arial', sans-serif; width: 80%; text-align: center; }
+#shop { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 200; background: #2e1a1a; border-radius: 20px; padding: 30px 40px; box-shadow: 0 0 40px #000; display: none; flex-direction: column; align-items: center; width: 85%; max-height: 80vh; overflow-y: auto; border: 3px solid #ffeb3b; }
+#shop h2 { color: #ffeb3b; margin-bottom: 20px; }
+.shop-tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+.tab-btn { padding: 10px 20px; background: #444; color: white; border: none; cursor: pointer; border-radius: 5px; font-family: 'Arial Black', sans-serif; }
+.tab-btn.active { background: #ffeb3b; color: #2e1a1a; }
+.shop-skins { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px; width: 100%; margin-bottom: 20px; }
+.shop-skin { display: flex; flex-direction: column; align-items: center; background: #3d2b1f; padding: 15px; border-radius: 10px; border: 2px solid #ffeb3b; }
+.shop-skin-btn { margin-top: 10px; font-size: 14px; padding: 7px 15px; border-radius: 8px; border: none; background: #ffeb3b; color: #2e1a1a; font-family: 'Arial Black', sans-serif; box-shadow: 0 0 5px #000; cursor: pointer; }
+.shop-skin-btn[disabled] { background: #aaa; color: #fff; cursor: not-allowed; }
+#closeShop { margin-top: 10px; font-size: 20px; padding: 7px 30px; border-radius: 8px; border: none; background: #ffeb3b; color: #2e1a1a; font-family: 'Arial Black', sans-serif; box-shadow: 0 0 5px #000; cursor: pointer; }
+#leaderboard { margin-top: 20px; color: #fff; text-align: center; width: 100%; }
+#leaderboard h3 { color: #ffeb3b; margin-bottom: 10px; font-size: 20px; }
+.score-entry { font-size: 18px; margin: 3px 0; color: #ddd; }
+#powerupBar { position: absolute; left: 50%; transform: translateX(-50%); top: 80px; z-index: 50; color: #fff; font-size: 22px; font-family: 'Arial Black', sans-serif; text-shadow: 2px 2px 0 #000; }
+</style>
+</head>
+<body>
+<div id="ui" style="display:none;">ŽIROVI: <span id="score">0</span></div>
+<div id="powerupBar"></div>
+<button id="shopBtn" onclick="prikaziShop()" style="display:none;">SHOP</button>
+<button id="restartBtn" onclick="prikaziMeni()">RESTART</button>
+
+<div id="menu">
+    <div class="menu-title">Vjeverica-Comeback</div>
+    
+    <input type="text" id="inputImeVeverice" class="name-input" placeholder="Ime Veverice" maxlength="12">
+    <input type="text" id="inputImePsa" class="name-input" placeholder="Ime Psa" maxlength="12">
+
+    <div style="color: #fff; margin: 15px 0 10px 0;">Izaberi težinu:</div>
+    <div style="display: flex; flex-wrap: wrap; justify-content: center;">
+        <button class="menu-btn" onclick="pokreniIgru('lako')">LAKO</button>
+        <button class="menu-btn" onclick="pokreniIgru('srednje')">SREDNJE</button>
+        <button class="menu-btn" onclick="pokreniIgru('tesko')">TEŠKO</button>
+    </div>
+    <div id="leaderboard">
+        <h3>🏆 RANG LISTA</h3>
+        <div id="leaderboardList"></div>
+    </div>
+</div>
+
+<div id="shop">
+    <div class="shop-tabs">
+        <button class="tab-btn active" id="tabSquirrel" onclick="switchTab('squirrel')">VEVERICE</button>
+        <button class="tab-btn" id="tabDog" onclick="switchTab('dog')">PSI</button>
+    </div>
+    <div class="shop-skins" id="shopSkins"></div>
+    <div id="shopInfo" style="color:#ffeb3b; font-size:22px; margin-bottom:15px; font-weight: bold;"></div>
+    <button id="closeShop" onclick="zatvoriShop()">Zatvori</button>
+</div>
+<canvas id="game" tabindex="0"></canvas>
+<script>
+const platno = document.getElementById("game");
+const ctx = platno.getContext("2d");
+platno.width = 800; platno.height = 600;
+
+const POLJE = 40;
+const tezine = { lako: { speed: 1.2 }, srednje: { speed: 2.0 }, tesko: { speed: 3.2 } };
+let TEZINA = tezine.lako;
+
+const squirrelSkins = [
+    { id: 0, naziv: "Obična", cena: 0, telo: "#8d6e63", rep: "#a98274", stomak: "#ffe0b2", oko: "black" },
+    { id: 1, naziv: "Plava", cena: 10, telo: "#2196f3", rep: "#1976d2", stomak: "#b3e5fc", oko: "#fff" },
+    { id: 2, naziv: "Crvena", cena: 20, telo: "#e53935", rep: "#b71c1c", stomak: "#ffcdd2", oko: "#fff" },
+    { id: 3, naziv: "Zlatna", cena: 100, telo: "#ffd700", rep: "#ffb300", stomak: "#fffde7", oko: "#b8860b" },
+    { id: 4, naziv: "Srebrna", cena: 150, telo: "#c0c0c0", rep: "#a9a9a9", stomak: "#f5f5f5", oko: "#000" },
+    { id: 5, naziv: "Forest", cena: 300, telo: "#2e7d32", rep: "#1b5e20", stomak: "#a5d6a7", oko: "#fff" },
+    { id: 6, naziv: "Emerald", cena: 500, telo: "#50c878", rep: "#043927", stomak: "#d0f0c0", oko: "#fff" },
+    { id: 7, naziv: "Ocean", cena: 750, telo: "#00695c", rep: "#004d40", stomak: "#b2dfdb", oko: "#fff" },
+    { id: 8, naziv: "Night", cena: 1000, telo: "#212121", rep: "#000000", stomak: "#424242", oko: "#ff1744" },
+    { id: 9, naziv: "Lava", cena: 1500, telo: "#bf360c", rep: "#3e2723", stomak: "#ffab91", oko: "#ffeb3b" },
+    { id: 10, naziv: "Diamond", cena: 2500, telo: "#b3e5fc", rep: "#81d4fa", stomak: "#e1f5fe", oko: "#01579b" },
+    { id: 11, naziv: "Galaxy", cena: 4000, telo: "#4a148c", rep: "#311b92", stomak: "#e1bee7", oko: "#ffeb3b" },
+    { id: 12, naziv: "Cosmic", cena: 5500, telo: "#0d47a1", rep: "#1a237e", stomak: "#bbdefb", oko: "#ffff00" },
+    { id: 13, naziv: "Void", cena: 7500, telo: "#000000", rep: "#1a1a1a", stomak: "#333333", oko: "#6200ea" },
+    { id: 14, naziv: "Godlike", cena: 10000, telo: "#ffffff", rep: "#fff9c4", stomak: "#fffde7", oko: "#ffd600" }
+];
+
+const dogSkins = [
+    { id: 0, naziv: "Buldog", cena: 0, telo: "#deb887", usi: "#bdb76b", njuska: "#a0522d" },
+    { id: 1, naziv: "Husky", cena: 50, telo: "#eee", usi: "#333", njuska: "#ccc" },
+    { id: 2, naziv: "Zombie", cena: 200, telo: "#4e8a47", usi: "#2d5a27", njuska: "#1a3317" },
+    { id: 3, naziv: "Shadow", cena: 500, telo: "#1a1a1a", usi: "#000", njuska: "#333" }
+];
+
+let kupljeniSquirrel = [0], izabranaSquirrel = 0;
+let kupljeniDog = [0], izabranDog = 0;
+let currentTab = 'squirrel';
+let scores = [];
+let cestice = []; 
+
+let imeVeverice = "Vjeverica";
+let imePsa = "Pas";
+
+const mapa = [
+[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+[1,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1],
+[1,0,1,0,1,0,1,1,1,1,1,0,0,1,0,1,1,1,0,1],
+[1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,1],
+[1,0,1,1,1,1,1,1,0,0,1,1,1,0,0,1,0,1,1,1],
+[1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,1],
+[1,1,1,0,1,1,0,1,1,1,0,1,1,1,1,1,1,1,0,1],
+[1,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1],
+[1,0,1,1,1,0,1,1,0,1,1,1,0,1,0,1,1,1,0,1],
+[1,0,0,0,0,0,1,0,0,0,0,1,0,0,0,1,0,0,0,1],
+[1,1,1,1,1,0,1,0,1,1,0,1,1,1,0,1,0,1,1,1],
+[1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,1],
+[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+];
+
+let skor = 0, krajIgre, igrac, pas, lesnik, tasteri = {}, animacija;
+let powerup = null, powerupTimer = 0, powerupObj = null;
+
+document.getElementById("inputImeVeverice").oninput = function() { imeVeverice = this.value || "Vjeverica"; sacuvajNapredak(); };
+document.getElementById("inputImePsa").oninput = function() { imePsa = this.value || "Pas"; sacuvajNapredak(); };
+
+function sacuvajNapredak() {
+    localStorage.setItem("v_skor", skor);
+    localStorage.setItem("v_ks", JSON.stringify(kupljeniSquirrel));
+    localStorage.setItem("v_is", izabranaSquirrel);
+    localStorage.setItem("v_kd", JSON.stringify(kupljeniDog));
+    localStorage.setItem("v_id", izabranDog);
+    localStorage.setItem("v_scores", JSON.stringify(scores));
+    localStorage.setItem("v_imeV", imeVeverice);
+    localStorage.setItem("v_imeP", imePsa);
+}
+
+function ucitajNapredak() {
+    let s = localStorage.getItem("v_skor"); if (s !== null) skor = parseInt(s);
+    let ks = localStorage.getItem("v_ks"); if (ks) kupljeniSquirrel = JSON.parse(ks);
+    let is = localStorage.getItem("v_is"); if (is !== null) izabranaSquirrel = parseInt(is);
+    let kd = localStorage.getItem("v_kd"); if (kd) kupljeniDog = JSON.parse(kd);
+    let id = localStorage.getItem("v_id"); if (id !== null) izabranDog = parseInt(id);
+    let ls = localStorage.getItem("v_scores"); if (ls) scores = JSON.parse(ls);
+    let iv = localStorage.getItem("v_imeV"); if (iv) { imeVeverice = iv; document.getElementById("inputImeVeverice").value = iv; }
+    let ip = localStorage.getItem("v_imeP"); if (ip) { imePsa = ip; document.getElementById("inputImePsa").value = ip; }
+    azurirajLeaderboardUI();
+}
+
+function azurirajLeaderboard(finalScore) {
+    if(finalScore <= 0) return;
+    scores.push(finalScore);
+    scores.sort((a,b) => b-a);
+    scores = scores.slice(0, 5);
+    sacuvajNapredak();
+    azurirajLeaderboardUI();
+}
+
+function azurirajLeaderboardUI() {
+    const list = document.getElementById("leaderboardList");
+    list.innerHTML = "";
+    if(scores.length === 0) { list.innerHTML = "<div class='score-entry'>Nema rezultata još</div>"; return; }
+    scores.forEach((s, i) => {
+        list.innerHTML += `<div class='score-entry'>${i+1}. Mesto: ${s} žirova</div>`;
+    });
+}
+
+function getPath(sX, sY, tX, tY) {
+    let start = {x: Math.floor(sX/POLJE), y: Math.floor(sY/POLJE)};
+    let target = {x: Math.floor(tX/POLJE), y: Math.floor(tY/POLJE)};
+    if (start.x === target.x && start.y === target.y) return [];
+    let queue = [start], cf = {}; cf[`${start.x},${start.y}`] = null;
+    while (queue.length > 0) {
+        let cur = queue.shift();
+        if (cur.x === target.x && cur.y === target.y) break;
+        let neighbors = [{x:cur.x+1,y:cur.y}, {x:cur.x-1,y:cur.y}, {x:cur.x,y:cur.y+1}, {x:cur.x,y:cur.y-1}];
+        for (let n of neighbors) {
+            let key = `${n.x},${n.y}`;
+            if (mapa[n.y] && mapa[n.y][n.x] === 0 && !(key in cf)) { cf[key] = cur; queue.push(n); }
+        }
+    }
+    let p = [], st = target;
+    while (st && cf[`${st.x},${st.y}`]) { p.push(st); st = cf[`${st.x},${st.y}`]; }
+    return p.reverse();
+}
+
+function nasumicnoDostupnoPolje() {
+    let d = []; for(let y=0;y<mapa.length;y++) for(let x=0;x<mapa[y].length;x++) if(mapa[y][x] === 0) d.push({x,y});
+    return d[Math.floor(Math.random()*d.length)];
+}
+
+const powerupTypes = [
+    { type: "brzina", trajanje: 400, boja: "#00e676", opis: "BRZINA!" },
+    { type: "imunitet", trajanje: 400, boja: "#2979ff", opis: "IMUNITET!" },
+    { type: "bonus", trajanje: 1, boja: "#ffd600", opis: "+5 ŽIROVA" }
+];
+
+function nasumicniPowerupPolje() {
+    let polje = nasumicnoDostupnoPolje();
+    while (polje.x * POLJE + POLJE/2 === lesnik.x && polje.y * POLJE + POLJE/2 === lesnik.y) {
+        polje = nasumicnoDostupnoPolje();
+    }
+    return polje;
+}
+
+function prikaziMeni() { 
+    document.getElementById("menu").style.display="flex"; 
+    document.getElementById("ui").style.display="none"; 
+    document.getElementById("shopBtn").style.display="none"; 
+    document.getElementById("restartBtn").style.display="none"; 
+    document.getElementById("powerupBar").innerText = "";
+    if(animacija) cancelAnimationFrame(animacija); 
+}
+
+function pokreniIgru(n) { 
+    TEZINA=tezine[n]; document.getElementById("menu").style.display="none"; document.getElementById("ui").style.display="block"; document.getElementById("shopBtn").style.display="block"; 
+    resetujIgru(); if(animacija) cancelAnimationFrame(animacija); crtaj(); 
+}
+
+window.onkeydown = (e) => { tasteri[e.code] = true; tasteri[e.key.toLowerCase()] = true; };
+window.onkeyup = (e) => { tasteri[e.code] = false; tasteri[e.key.toLowerCase()] = false; };
+
+function moze(nx, ny) {
+    const m = 10; const ts = [{x:nx-m,y:ny-m},{x:nx+m,y:ny-m},{x:nx-m,y:ny+m},{x:nx+m,y:ny+m}];
+    return ts.every(p => { let gx=Math.floor(p.x/POLJE), gy=Math.floor(p.y/POLJE); return mapa[gy] && mapa[gy][gx] === 0; });
+}
+
+function resetujIgru() {
+    krajIgre=false; tasteri={}; 
+    // SLOWED DOWN SQUIRREL BASE SPEED
+    igrac={x:3.5*POLJE,y:3.5*POLJE,brzina:3.2}; 
+    pas={x:16.5*POLJE,y:9.5*POLJE,brzina:TEZINA.speed};
+    let p=nasumicnoDostupnoPolje(); lesnik={x:p.x*POLJE+20,y:p.y*POLJE+20}; powerup=null; powerupObj=null; powerupTimer=0;
+    cestice = [];
+    document.getElementById("score").innerText=skor; document.getElementById("restartBtn").style.display="none"; document.getElementById("powerupBar").innerText="";
+}
+
+function napraviCestice(x, y, boja, br) {
+    for(let i=0; i<br; i++) {
+        cestice.push({
+            x: x, y: y,
+            vx: (Math.random()-0.5)*10,
+            vy: (Math.random()-0.5)*10,
+            life: 1.0,
+            boja: boja,
+            size: Math.random()*5 + 3
+        });
+    }
+}
+
+function azurirajCestice() {
+    for(let i=cestice.length-1; i>=0; i--) {
+        let p = cestice[i];
+        p.x += p.vx; p.y += p.vy; p.life -= 0.02;
+        if(p.life <= 0) cestice.splice(i, 1);
+    }
+}
+
+function crtajCestice() {
+    for(let p of cestice) {
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.boja;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1.0;
+}
+
+function azuriraj() {
+    if (krajIgre) return;
+    let nx=igrac.x, ny=igrac.y; 
+    let s=(powerup==="brzina")?igrac.brzina*2.5:igrac.brzina;
+    if(tasteri["Space"] && powerup!=="imunitet") s*=2;
+    if(tasteri["w"]||tasteri["arrowup"]) ny-=s; if(tasteri["s"]||tasteri["arrowdown"]) ny+=s; if(tasteri["a"]||tasteri["arrowleft"]) nx-=s; if(tasteri["d"]||tasteri["arrowright"]) nx+=s;
+    if(moze(nx, ny)){ igrac.x=nx; igrac.y=ny; }
+    
+    let path=getPath(pas.x, pas.y, igrac.x, igrac.y);
+    if(path && path.length>0){ 
+        let t={x:path[0].x*POLJE+20,y:path[0].y*POLJE+20}; 
+        let a=Math.atan2(t.y-pas.y,t.x-pas.x); 
+        pas.x+=Math.cos(a)*pas.brzina; pas.y+=Math.sin(a)*pas.brzina; 
+    } else {
+        let dx=igrac.x-pas.x, dy=igrac.y-pas.y, dist=Math.hypot(dx,dy); 
+        if(dist>0){ pas.x+=(dx/dist)*pas.brzina; pas.y+=(dy/dist)*pas.brzina; } 
+    }
+
+    if(Math.hypot(igrac.x-lesnik.x,igrac.y-lesnik.y)<22){ 
+        skor++; document.getElementById("score").innerText=skor; pas.brzina+=0.1; sacuvajNapredak(); 
+        napraviCestice(lesnik.x, lesnik.y, "#8d6e63", 15); 
+        let p=nasumicnoDostupnoPolje(); lesnik={x:p.x*POLJE+20,y:p.y*POLJE+20}; 
+        if(!powerup && Math.random()<0.25){
+            let pt=powerupTypes[Math.floor(Math.random()*powerupTypes.length)];
+            let pp=nasumicniPowerupPolje();
+            powerupObj={x:pp.x*POLJE+20,y:pp.y*POLJE+20,type:pt.type,trajanje:pt.trajanje,boja:pt.boja,opis:pt.opis};
+        }
+    }
+
+    if(powerupObj && Math.hypot(igrac.x-powerupObj.x, igrac.y-powerupObj.y)<22){
+        if(powerupObj.type==="bonus"){ skor+=5; document.getElementById("score").innerText=skor; sacuvajNapredak(); powerupObj=null;}
+        else { powerup=powerupObj.type; powerupTimer=powerupObj.trajanje; powerupObj=null; }
+    }
+    if(powerup){
+        powerupTimer--; 
+        document.getElementById("powerupBar").innerText = powerup.toUpperCase() + " (" + Math.ceil(powerupTimer/60) + "s)";
+        document.getElementById("powerupBar").style.color = (powerup==="brzina")?"#00e676":"#2979ff";
+        if(powerupTimer<=0){ powerup=null; document.getElementById("powerupBar").innerText=""; }
+    }
+    
+    if(Math.hypot(igrac.x-pas.x,igrac.y-pas.y)<25 && powerup!=="imunitet"){ 
+        napraviCestice(igrac.x, igrac.y, "#ff0000", 60); 
+        krajIgre=true; 
+        document.getElementById("restartBtn").style.display="block";
+        azurirajLeaderboard(skor);
+    }
+    
+    azurirajCestice();
+}
+
+function crtajPozadinu() { 
+    ctx.fillStyle = "#3d2b1f"; ctx.fillRect(0, 0, 800, 600); 
+    ctx.fillStyle = "rgba(0,0,0,0.1)"; for(let i=0; i<100; i++) ctx.fillRect((i*13)%800, (i*17)%600, 4, 4);
+}
+function crtajDrvo(x, y) {
+    ctx.save(); ctx.translate(x+20, y+30); ctx.fillStyle = "#6d4c2b"; ctx.fillRect(-4, 10, 8, 24);
+    ctx.strokeStyle = "#8d6e63"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(-12, 0); ctx.moveTo(0, 18); ctx.lineTo(12, 0); ctx.stroke();
+    ctx.shadowColor = "#1b5e20"; ctx.shadowBlur = 18;
+    ctx.beginPath(); ctx.arc(0, -8, 22, 0, Math.PI*2); ctx.fillStyle = "#388e3c"; ctx.fill();
+    ctx.shadowBlur = 0; ctx.beginPath(); ctx.arc(-10, -12, 14, 0, Math.PI*2); ctx.fillStyle = "#43a047"; ctx.fill();
+    ctx.beginPath(); ctx.arc(10, -10, 12, 0, Math.PI*2); ctx.fillStyle = "#2e7d32"; ctx.fill(); ctx.restore();
+}
+function crtajLesnik(x, y) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-0.2);
+    ctx.beginPath(); ctx.ellipse(0, 0, 10, 14, 0, 0, Math.PI*2); ctx.fillStyle = "#ffb300"; ctx.shadowColor = "#fffde7"; ctx.shadowBlur = 10; ctx.fill(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#a67c00"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-4, -7); ctx.lineTo(0, 12); ctx.lineTo(4, -7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -8, 10, Math.PI, 0); ctx.fillStyle = "#8d6e63"; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(0, -11); ctx.strokeStyle = "#5d4037"; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+}
+function crtajPowerup(x, y, tip) {
+    ctx.save(); ctx.translate(x, y);
+    if(tip==="brzina"){
+        ctx.beginPath(); ctx.moveTo(-10,0); ctx.lineTo(0,-14); ctx.lineTo(0,-6); ctx.lineTo(10,-6); ctx.lineTo(0,14); ctx.lineTo(0,6); ctx.lineTo(-10,6); ctx.closePath();
+        ctx.fillStyle="#00e676";
+    } else if(tip==="imunitet") {
+        ctx.beginPath(); ctx.arc(0,0,12,0,Math.PI*2); ctx.fillStyle="#2979ff";
+    } else {
+        ctx.beginPath(); ctx.arc(0,0,13,0,Math.PI*2); ctx.fillStyle="#ffd600";
+    }
+    ctx.shadowColor = "#fff"; ctx.shadowBlur = 10; ctx.fill(); ctx.restore();
+}
+function crtajVevericu(x, y, sId) {
+    let s = squirrelSkins[sId]; ctx.save(); ctx.translate(x, y); ctx.save(); ctx.rotate(-0.7);
+    ctx.beginPath(); ctx.ellipse(-18, 8, 14, 28, 0, 0, Math.PI*2); ctx.fillStyle = s.rep; ctx.shadowColor = "#000"; ctx.shadowBlur = 6; ctx.fill(); ctx.restore();
+    ctx.beginPath(); ctx.ellipse(0, 0, 16, 14, 0, 0, Math.PI*2); ctx.fillStyle = s.telo; ctx.shadowBlur = 0; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 6, 8, 7, 0, 0, Math.PI*2); ctx.fillStyle = s.stomak; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -12, 10, 0, Math.PI*2); ctx.fillStyle = s.telo; ctx.fill();
+    ctx.beginPath(); ctx.arc(-6, -18, 4, 0, Math.PI*2); ctx.arc(6, -18, 4, 0, Math.PI*2); ctx.fillStyle = s.telo; ctx.fill();
+    ctx.beginPath(); ctx.arc(4, -13, 2.2, 0, Math.PI*2); ctx.fillStyle = s.oko; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -9, 1.2, 0, Math.PI*2); ctx.fillStyle = "#222"; ctx.fill(); ctx.restore();
+}
+function crtajPsa(x, y, dId) {
+    let s = dogSkins[dId]; ctx.save(); ctx.translate(x, y); ctx.save(); ctx.rotate(0.7);
+    ctx.beginPath(); ctx.ellipse(18, 10, 6, 18, 0, 0, Math.PI*2); ctx.fillStyle = s.usi; ctx.shadowColor = "#000"; ctx.shadowBlur = 4; ctx.fill(); ctx.restore();
+    ctx.beginPath(); ctx.ellipse(0, 0, 16, 14, 0, 0, Math.PI*2); ctx.fillStyle = s.telo; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-8, 14, 4, 6, 0, 0, Math.PI*2); ctx.ellipse(8, 14, 4, 6, 0, 0, Math.PI*2); ctx.fillStyle = s.usi; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -14, 12, 0, Math.PI*2); ctx.fillStyle = s.telo; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-10, -22, 4, 8, -0.3, 0, Math.PI*2); ctx.ellipse(10, -22, 4, 8, 0.3, 0, Math.PI*2); ctx.fillStyle = s.njuska; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, -7, 7, 5, 0, 0, Math.PI*2); ctx.fillStyle = "#fff"; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, -5, 5, 3, 0, 0, Math.PI*2); ctx.fillStyle = s.njuska; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -8, 2, 0, Math.PI*2); ctx.fillStyle = "#222"; ctx.fill();
+    ctx.beginPath(); ctx.arc(-4, -16, 2, 0, Math.PI*2); ctx.arc(4, -16, 2, 0, Math.PI*2); ctx.fillStyle = "#222"; ctx.fill();
+    ctx.strokeStyle = "#222"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-6, -19); ctx.lineTo(-2, -19); ctx.moveTo(2, -19); ctx.lineTo(6, -19); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, -2, 2, 4, 0, 0, Math.PI*2); ctx.fillStyle = "#e57373"; ctx.fill(); ctx.restore();
+}
+
+function crtajImena() {
+    ctx.fillStyle = "white"; ctx.font = "bold 14px Arial"; ctx.textAlign = "center"; ctx.shadowColor = "black"; ctx.shadowBlur = 4;
+    ctx.fillText(imeVeverice, igrac.x, igrac.y - 25);
+    ctx.fillStyle = "#ff5252"; ctx.fillText(imePsa, pas.x, pas.y - 25);
+    ctx.shadowBlur = 0;
+}
+
+function crtaj() {
+    crtajPozadinu();
+    for(let y=0;y<mapa.length;y++) for(let x=0;x<mapa[y].length;x++) if(mapa[y][x]===1) crtajDrvo(x*POLJE, y*POLJE);
+    crtajLesnik(lesnik.x, lesnik.y);
+    if(powerupObj) crtajPowerup(powerupObj.x, powerupObj.y, powerupObj.type);
+    ctx.save(); ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.arc(igrac.x, igrac.y+12, 12, 0, Math.PI*2); ctx.fillStyle = "#000"; ctx.fill(); ctx.restore();
+    crtajVevericu(igrac.x, igrac.y, izabranaSquirrel);
+    crtajPsa(pas.x, pas.y, izabranDog);
+    crtajImena();
+    crtajCestice();
+    if(krajIgre){ 
+        ctx.fillStyle="rgba(0,0,0,0.9)"; ctx.fillRect(0,0,800,600); 
+        ctx.fillStyle="#ff1744"; ctx.textAlign="center"; ctx.font="bold 45px Arial"; ctx.fillText("KRAJ IGRE!",400,280); 
+        return; 
+    }
+    azuriraj(); animacija=requestAnimationFrame(crtaj);
+}
+
+function prikaziShop() { document.getElementById("shop").style.display = "flex"; prikaziSkinoveShop(); }
+function zatvoriShop() { document.getElementById("shop").style.display = "none"; }
+function switchTab(t) {
+    currentTab = t;
+    document.getElementById('tabSquirrel').classList.toggle('active', t === 'squirrel');
+    document.getElementById('tabDog').classList.toggle('active', t === 'dog');
+    prikaziSkinoveShop();
+}
+function prikaziSkinoveShop() {
+    let shopDiv = document.getElementById("shopSkins");
+    shopDiv.innerHTML = "";
+    let skins = (currentTab === 'squirrel') ? squirrelSkins : dogSkins;
+    let kupljeni = (currentTab === 'squirrel') ? kupljeniSquirrel : kupljeniDog;
+    let izabran = (currentTab === 'squirrel') ? izabranaSquirrel : izabranDog;
+
+    skins.forEach(skin => {
+        let div = document.createElement("div");
+        div.className = "shop-skin";
+        let naziv = document.createElement("div");
+        naziv.innerText = skin.naziv;
+        naziv.style.color = "#ffeb3b";
+        naziv.style.fontWeight = "bold";
+        div.appendChild(naziv);
+        let dugme = document.createElement("button");
+        dugme.className = "shop-skin-btn";
+        if (izabran === skin.id) {
+            dugme.innerText = "Izabrano";
+            dugme.disabled = true;
+        } else if (kupljeni.includes(skin.id)) {
+            dugme.innerText = "Izaberi";
+            dugme.onclick = () => { 
+                if(currentTab === 'squirrel') izabranaSquirrel = skin.id; 
+                else izabranDog = skin.id;
+                prikaziSkinoveShop(); sacuvajNapredak(); 
+            };
+        } else {
+            dugme.innerText = "Kupi (" + skin.cena + " žirova)";
+            dugme.disabled = skor < skin.cena;
+            dugme.onclick = () => {
+                if (skor >= skin.cena) {
+                    skor -= skin.cena;
+                    kupljeni.push(skin.id);
+                    document.getElementById("score").innerText = skor;
+                    prikaziSkinoveShop();
+                    sacuvajNapredak();
+                }
+            };
+        }
+        div.appendChild(dugme);
+        shopDiv.appendChild(div);
+    });
+    document.getElementById("shopInfo").innerText = "Tvoj novčanik: " + skor + " žirova";
+}
+
+window.onkeydown=(e)=>tasteri[e.key.toLowerCase()]=true; window.onkeyup=(e)=>tasteri[e.key.toLowerCase()]=false;
+ucitajNapredak(); prikaziMeni();
+</script>
+</body>
+</html>
